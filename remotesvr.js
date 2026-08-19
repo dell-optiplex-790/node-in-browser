@@ -5,13 +5,24 @@ var objStore = {[-1]: {
     type: 'undefined',
     children: [],
     id: -1,
-    name: null,
+    name: '',
+    getter: () => {}
+}, [-2]: {
+    type: 'circular',
+    children: [],
+    id: -2,
+    name: '',
     getter: () => {}
 }}, latestID = 0;
 
-function createBinding(x, n, r) {
+function createBinding(x, n, r, p) {
     if(r > 970) {
         return -1;
+    }
+
+    if(typeof p == 'function' && x() == p()) {
+        console.log('circular!');
+        throw -2;
     }
     
     var ref = ++latestID;
@@ -82,17 +93,46 @@ function createBinding(x, n, r) {
             keys = [...keys, ...Object.keys(proto)];
         }
     }
+    var val = x();
+    function cleanObject(val, r) {
+        if(r > 970) {
+            return;
+        }
+        if(typeof val == 'object' && val != null) {
+            if(val.win32) {
+                delete val.win32;
+            }
+            if(val.posix) {
+                delete val.posix;
+            }
+            var valKeys = Object.keys(val);
+            for(var i = 0; i < valKeys.length; i++) {
+                if(val[valKeys[i]] == val) {
+                    delete val[valKeys[i]];
+                } else if(typeof val[valKeys[i]] == 'object' && val[valKeys[i]] != null && val[valKeys[i]] != val) {
+                    cleanObject(val[valKeys[i]], (r || 0) + 1);
+                }
+            }
+        }
+    }
+    cleanObject(val);
     objStore[ref] = {
         type: typeof x(),
         children: typeof x() == 'object' ? keys.map(e => {
-            return objStore[createBinding(function() {
-                return x()[e];
-            }, e, (r || 0) + 1)];
+            try {
+                return objStore[createBinding(function() {
+                    return x()[e];
+                }, e, (r || 0) + 1, function() {
+                    return x();
+                })];
+            } catch(err) {
+                return objStore[err];
+            }
         }) : [],
         id: ref,
         name: n || null,
         getter: x,
-        value: x()
+        value: val
     };
     return ref;
 }

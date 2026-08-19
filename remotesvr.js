@@ -94,30 +94,14 @@ function createBinding(x, n, r, p) {
         }
     }
     var val = x();
-    function cleanObject(val, r) {
-        if(r > 970) {
-            return;
+    if(typeof val == 'object' && val != null) {
+        if(val.win32) {
+            delete val.win32;
         }
-        if(typeof val == 'object' && val != null) {
-            if(val.win32) {
-                delete val.win32;
-            }
-            if(val.posix) {
-                delete val.posix;
-            }
-            var valKeys = Object.keys(val);
-            for(var i = 0; i < valKeys.length; i++) {
-                try {
-                    if(val[valKeys[i]] == val) {
-                        delete val[valKeys[i]];
-                    } else if(typeof val[valKeys[i]] == 'object' && val[valKeys[i]] != null && val[valKeys[i]] != val) {
-                        cleanObject(val[valKeys[i]], (r || 0) + 1);
-                    }
-                } catch {}
-            }
+        if(val.posix) {
+            delete val.posix;
         }
     }
-    cleanObject(val);
     objStore[ref] = {
         type: typeof x(),
         children: typeof x() == 'object' ? keys.map(e => {

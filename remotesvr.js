@@ -104,7 +104,7 @@ function createBinding(x, n, r, p) {
     }
     objStore[ref] = {
         type: typeof x(),
-        children: typeof x() == 'object' ? keys.map(e => {
+        children: (typeof x() == 'object' ? keys.map(e => {
             try {
                 return objStore[createBinding(function() {
                     return x()[e];
@@ -114,7 +114,7 @@ function createBinding(x, n, r, p) {
             } catch(err) {
                 return objStore[err];
             }
-        }) : [],
+        }) : []).filter(e => typeof e == 'object' && e != null),
         id: ref,
         name: n || null,
         getter: x,
